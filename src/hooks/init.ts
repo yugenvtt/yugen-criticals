@@ -9,6 +9,8 @@ import { finisher_hooks } from './finisher.js';
 
 import { CriticalAnimation } from '../module/critical-animation.js';
 import { ActorConfigApp } from '../module/actor-config.js';
+import { has_triggered_event, mark_triggered_event } from '../module/dedup.js';
+import { debug_log } from '../module/utils.js';
 
 export const init_hook = ( ) => 
 {
@@ -53,6 +55,17 @@ export const init_hook = ( ) =>
 
 			if ( data.type === 'team-critical' && data.actor_uuids )
 			{
+				const team_event_id = typeof data.event_id === 'string' && data.event_id.length > 0
+					? data.event_id
+					: `team:${ data.actor_uuids.join( ',' ) }:${ Math.floor( Date.now( ) / 3000 ) }`;
+				if ( has_triggered_event( team_event_id ) )
+				{
+					debug_log( 'ignored duplicate team socket event:', team_event_id );
+					return;
+				}
+
+				mark_triggered_event( team_event_id );
+
 				/** resolve multiple actors for team attack **/
 				const actors = [ ];
 				for ( const uuid of data.actor_uuids )
@@ -111,6 +124,23 @@ export const init_hook = ( ) =>
 					}
 				}
 			}
+
+			/**
+			 * deduplicate incoming socket events synchronously before awaiting actor resolution
+			 **/
+			const event_id = typeof data.event_id === 'string' && data.event_id.length > 0
+				? data.event_id
+				: ( data.roll_id
+					? `${ data.roll_id }:${ data.type || 'critical' }:${ data.actor_uuid || '' }`
+					: `${ data.actor_uuid || '' }:${ data.type || 'critical' }:${ Math.floor( Date.now( ) / 3000 ) }` );
+
+			if ( has_triggered_event( event_id ) )
+			{
+				debug_log( 'ignored duplicate socket animation:', event_id );
+				return;
+			}
+
+			mark_triggered_event( event_id );
 
 			/**
 			 * resolve the actor from UUID (handles unlinked tokens)

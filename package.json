@@ -1,6 +1,6 @@
 {
 	"name": "yugen-criticals",
-	"version": "1.0.14",
+	"version": "1.0.15",
 	"description": "fire emblem style combat animations (critical hits & finishers) for foundry vtt.",
 	"main": "index.js",
 	"type": "module",

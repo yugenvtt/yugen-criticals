@@ -137,13 +137,16 @@ export class TeamCriticalApp extends ( FormApplicationClass as any )
 			const theme = el.querySelector( 'select[name="theme"]' )?.value || 'persona';
 			const message = el.querySelector( 'input[name="custom_message"]' )?.value?.trim( ) || 'Team Attack';
 
-			/** send socket event to trigger team animation globally **/
+			const team_event_id = `team:${ ( game as any ).user.id }:${ Date.now( ) }:${ Math.random( ).toString( 36 ).slice( 2, 8 ) }`;
+
+			/** emit team critical animation socket event to all clients **/
 			( game as any ).socket.emit( 'module.yugen-criticals', {
 				type: 'team-critical',
 				actor_uuids: selected_uuids,
 				theme,
 				message,
-				sender_id: ( game as any ).user.id
+				sender_id: ( game as any ).user.id,
+				event_id: team_event_id
 			} );
 
 			/** trigger locally as well **/

@@ -7,7 +7,7 @@ import { debug_log } from './utils.js';
 
 export class CriticalAnimation 
 {
-	private static _pending = new Map<string, { actor : Actor; type : 'critical' | 'fumble' | 'finisher'; damage_type : string }>( );
+	private static _pending = new Map<string, { actor : Actor; type : 'critical' | 'fumble' | 'finisher'; damage_type : string; timeout_id : any }>( );
 	private static _current_overrides : any = { };
 
 	/**
@@ -28,23 +28,29 @@ export class CriticalAnimation
 	/**
 	 * queues a critical/fumble animation waiting for dice rolling completion
 	 **/
-	public static queue_animation( id : string, actor : Actor, type : 'critical' | 'fumble' | 'finisher', damage_type : string ) : void 
+	public static queue_animation( id : string, actor : Actor, type : 'critical' | 'fumble' | 'finisher', damage_type : string ) : void
 	{
-		this._pending.set( id, { actor, type, damage_type } );
-
-		/** safety cleanup fallback: trigger after 5 seconds if not resolved to prevent memory leak **/
-		setTimeout( ( ) => 
+		const existing = this._pending.get( id );
+		if ( existing?.timeout_id )
 		{
-			if ( this._pending.has( id ) ) 
+			clearTimeout( existing.timeout_id );
+		}
+
+		/** safety cleanup fallback: trigger after 5 seconds if dice so nice does not fire completion **/
+		const timeout_id = setTimeout( ( ) =>
+		{
+			if ( this._pending.has( id ) )
 			{
 				const data = this._pending.get( id );
 				this._pending.delete( id );
-				if ( data ) 
+				if ( data )
 				{
 					void this.show_animation( data.actor, data.type, data.damage_type );
 				}
 			}
 		}, 5000 );
+
+		this._pending.set( id, { actor, type, damage_type, timeout_id } );
 	}
 
 	/**
@@ -58,11 +64,16 @@ export class CriticalAnimation
 	/**
 	 * triggers a pending animation by its ID
 	 **/
-	public static trigger_pending( id : string ) : void 
+	public static trigger_pending( id : string ) : void
 	{
 		const data = this._pending.get( id );
-		if ( data ) 
+		if ( data )
 		{
+			if ( data.timeout_id )
+			{
+				clearTimeout( data.timeout_id );
+			}
+
 			this._pending.delete( id );
 			void this.show_animation( data.actor, data.type, data.damage_type );
 		}

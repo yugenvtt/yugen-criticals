@@ -5,6 +5,7 @@
 
 import { ActorConfigApp } from '../module/actor-config.js';
 import { CriticalAnimation } from '../module/critical-animation.js';
+import { seed_existing_messages } from '../module/dedup.js';
 import { debug_log } from '../module/utils.js';
 
 export const ready_hook = ( ) => 
@@ -12,6 +13,10 @@ export const ready_hook = ( ) =>
 	/** listen for the ready hook **/
 	Hooks.once( 'ready', async ( ) => 
 	{
+		/** seed existing chat messages so page reloads never replay historical rolls on later card updates **/
+		const seeded_count = seed_existing_messages( ( game as any ).messages );
+		debug_log( 'seeded existing chat roll fingerprints on ready:', seeded_count );
+
 		/** look for the signature config macro in the world collection **/
 		const existing = ( game as any ).macros.find( ( m : any ) => 
 		{
